@@ -1,10 +1,38 @@
+// buildscript {
+//     ext {
+//         buildToolsVersion = "35.0.0"
+//         minSdkVersion = 24
+//         compileSdkVersion = 35
+//         targetSdkVersion = 35
+//         ndkVersion = "23.1.7779620"
+//         kotlinVersion = "2.1.20"
+//     }
+//     repositories {
+//         google()
+//         mavenCentral()
+//     }
+//     dependencies {
+//         classpath("com.android.tools.build:gradle")
+//         classpath("com.facebook.react:react-native-gradle-plugin")
+//         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+//     }
+// }
+
+// apply plugin: "com.facebook.react.rootproject"
+
+
+// android/build.gradle
+
 buildscript {
     ext {
-        buildToolsVersion = "36.0.0"
+        buildToolsVersion = "35.0.0"
         minSdkVersion = 24
-        compileSdkVersion = 36
-        targetSdkVersion = 36
-        ndkVersion = "27.1.12297006"
+        compileSdkVersion = 35
+        targetSdkVersion = 35
+
+        // Force NDK version (React Native 0.80.2 + Folly)
+        ndkVersion = "26.1.10909125"
+
         kotlinVersion = "2.1.20"
     }
     repositories {
@@ -19,3 +47,34 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// Add C++20 flags for Folly build errors
+allprojects {
+    repositories {
+        mavenCentral()
+        google()
+    }
+
+    gradle.projectsEvaluated {
+        tasks.withType(JavaCompile) {
+            options.compilerArgs << "-Xlint:deprecation" << "-Xlint:unchecked"
+        }
+    }
+}
+
+subprojects {
+    afterEvaluate { project ->
+        if (project.hasProperty("android")) {
+            project.android {
+                defaultConfig {
+                    externalNativeBuild {
+                        cmake {
+                            // 👇 These flags fix std::regular / std::identity errors
+                            cppFlags "-std=c++20 -fexceptions -frtti"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
